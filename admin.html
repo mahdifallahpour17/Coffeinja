@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>پنل قیمت‌ها</title>
+<style>
+:root{--bg:#150b27;--ink:#e4d7ff;--dim:#a995d6;--line:rgba(228,215,255,.35);--glow:#c27dff}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,"Segoe UI",system-ui,sans-serif;line-height:1.7;padding:16px 14px 90px;max-width:560px;margin:auto}
+h1{font-size:22px;margin:10px 0 14px}h2{font-size:17px;margin:22px 0 6px;border-bottom:1px solid var(--line)}
+label{display:block;font-size:13px;color:var(--dim);margin-top:10px}
+input{width:100%;background:#22103f;color:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit}
+input:focus-visible,button:focus-visible{outline:2px solid var(--glow);outline-offset:2px}
+button{background:var(--ink);color:var(--bg);border:0;border-radius:10px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer;margin-top:12px}
+.row{display:flex;align-items:center;gap:10px;padding:5px 0}.row span{flex:1}.row input{width:96px;text-align:center}
+.bar{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:10px 14px;display:none;max-width:560px;margin:auto}
+.bar button{margin:0;width:100%}
+#msg{margin-top:12px;min-height:24px}.ok{color:#8fe3a8}.bad{color:#ff9a9a}
+.hint{font-size:13px;color:var(--dim)}
+</style>
+</head>
+<body>
+<h1>پنل تغییر قیمت‌ها</h1>
+<section id="login">
+ <label>توکن گیت‌هاب</label><input id="tok" type="password" autocomplete="off" dir="ltr">
+ <label>نام کاربری گیت‌هاب</label><input id="own" dir="ltr">
+ <label>نام ریپو</label><input id="rep" dir="ltr">
+ <button id="go">ورود</button>
+ <p class="hint">توکن فقط روی همین دستگاه ذخیره می‌شود.</p>
+</section>
+<div id="msg" role="status"></div>
+<main id="list"></main>
+<div class="bar" id="bar"><button id="save">ذخیره قیمت‌ها</button></div>
+<script>
+const $=id=>document.getElementById(id);
+const P={own:location.hostname.endsWith('github.io')?location.hostname.split('.')[0]:'',rep:location.pathname.split('/')[1]||''};
+$('tok').value=localStorage.getItem('tok')||'';
+$('own').value=localStorage.getItem('own')||P.own;
+$('rep').value=localStorage.getItem('rep')||P.rep;
+let data,sha;
+const say=(t,c)=>{$('msg').textContent=t;$('msg').className=c||''};
+const api=()=>`https://api.github.com/repos/${$('own').value.trim()}/${$('rep').value.trim()}/contents/menu.json`;
+const hd=()=>({Authorization:'Bearer '+$('tok').value.trim(),Accept:'application/vnd.github+json'});
+const num=s=>parseInt(String(s).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,''),10);
+const fa=n=>Number(n).toLocaleString('fa-IR',{useGrouping:false});
+$('go').onclick=async()=>{
+ say('در حال ورود…');
+ try{
+  const r=await fetch(api()+'?t='+Date.now(),{headers:hd()});
+  if(!r.ok)throw new Error(r.status==401?'توکن اشتباه است.':r.status==404?'ریپو یا فایل menu.json پیدا نشد.':'خطا '+r.status);
+  const j=await r.json();sha=j.sha;
+  data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g,'')),c=>c.charCodeAt(0))));
+  ['tok','own','rep'].forEach(k=>localStorage.setItem(k,$(k).value.trim()));
+  $('login').style.display='none';$('bar').style.display='block';say('');draw();
+ }catch(e){say(e.message,'bad')}
+};
+function draw(){
+ const L=$('list');L.textContent='';
+ data.categories.forEach((c,ci)=>{
+  const h=document.createElement('h2');h.textContent=c.title;L.append(h);
+  c.items.forEach((it,ii)=>{
+   const r=document.createElement('div');r.className='row';
+   const s=document.createElement('span');s.textContent=it.name;
+   const i=document.createElement('input');i.inputMode='numeric';i.value=fa(it.price);i.dataset.c=ci;i.dataset.i=ii;
+   r.append(s,i);L.append(r);
+  });
+ });
+}
+$('save').onclick=async()=>{
+ const ins=[...document.querySelectorAll('#list input')];
+ for(const i of ins){const v=num(i.value);if(!(v>0)){i.focus();return say('قیمت باید عدد باشد.','bad')}data.categories[i.dataset.c].items[i.dataset.i].price=v}
+ say('در حال ذخیره…');
+ try{
+  const body=JSON.stringify(data,null,1),bytes=new TextEncoder().encode(body);
+  let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));
+  const r=await fetch(api(),{method:'PUT',headers:hd(),body:JSON.stringify({message:'تغییر قیمت‌ها',content:btoa(bin),sha})});
+  if(!r.ok)throw new Error(r.status==403||r.status==404?'توکن دسترسی نوشتن ندارد.':r.status==409?'فایل تغییر کرده؛ صفحه را دوباره باز کنید.':'خطا '+r.status);
+  sha=(await r.json()).content.sha;
+  say('ذخیره شد. تا ۱–۲ دقیقه دیگر در منو دیده می‌شود.','ok');
+ }catch(e){say(e.message,'bad')}
+};
+if($('tok').value&&$('own').value&&$('rep').value)$('go').click();
+</script>
+</body>
+</html>
