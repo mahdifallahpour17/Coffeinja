@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>منوی اینجا کافه</title>
+<link rel="stylesheet" href="fonts.css">
 <style>
 :root{--bg:#150b27;--ink:#e4d7ff;--dim:#a995d6;--line:rgba(228,215,255,.45);--glow:#c27dff}
 *{box-sizing:border-box;margin:0}
-body{background:radial-gradient(120% 60% at 50% 0,#2a1250,var(--bg) 70%) fixed;color:var(--ink);font-family:Vazirmatn,Tahoma,"Segoe UI",system-ui,sans-serif;line-height:1.7;padding:16px 14px 48px}
+html{background:var(--bg);color-scheme:dark}body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(120% 60% at 50% 0,#2a1250,var(--bg) 70%);transform:translateZ(0)}body{min-height:100vh;color:var(--ink);font-family:Vazirmatn,Tahoma,"Segoe UI",system-ui,sans-serif;line-height:1.7;font-weight:500;padding:16px 14px 48px}
 .arch{max-width:560px;margin:auto;border:1px solid var(--line);border-radius:240px 240px 28px 28px;padding:44px 22px 28px}
 header{text-align:center;margin-bottom:18px}
 .logo{font-family:"Trebuchet MS",system-ui,sans-serif;font-size:56px;letter-spacing:.3em;margin-inline-end:-.3em;font-weight:300;color:#fff;text-shadow:0 0 22px var(--glow)}
@@ -15,12 +16,17 @@ header{text-align:center;margin-bottom:18px}
 nav{position:sticky;top:0;z-index:2;display:flex;gap:8px;overflow-x:auto;padding:10px 0;margin:0 -6px 6px;background:linear-gradient(var(--bg) 75%,transparent);scrollbar-width:none}
 nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;border:1px solid var(--line);border-radius:99px;padding:3px 14px}
 nav a:focus-visible,nav a:hover{background:var(--ink);color:var(--bg);outline:0}
-h2{font-size:20px;font-weight:600;margin:26px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line);scroll-margin-top:60px}
+h2{font-size:21px;font-weight:800;margin:26px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line);scroll-margin-top:60px}
 .row{display:flex;align-items:baseline;gap:8px;padding:6px 0}
 .row i{flex:1;border-bottom:1px dotted var(--line);transform:translateY(-4px)}
-.row b{font-weight:600;color:#fff;font-variant-numeric:tabular-nums}
-.unit{text-align:center;color:var(--dim);font-size:13px;margin-top:26px}
+.row b{font-weight:700;color:#fff;font-variant-numeric:tabular-nums}
+.unit{font-weight:300;text-align:center;color:var(--dim);font-size:13px;margin-top:26px}
 .err{text-align:center;color:var(--dim);padding:40px 0}
+footer{max-width:560px;margin:30px auto 0;display:flex;flex-direction:column;align-items:center;gap:12px;font-size:13px;color:var(--dim)}
+footer a{color:var(--ink)}
+.ig{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border:1px solid var(--line);border-radius:50%}
+.ig svg{width:20px;height:20px}
+footer a:focus-visible{outline:2px solid var(--glow);outline-offset:3px}
 </style>
 </head>
 <body>
@@ -30,12 +36,16 @@ h2{font-size:20px;font-weight:600;margin:26px 0 6px;padding-bottom:4px;border-bo
  <main id="menu"><p class="err">در حال بارگذاری منو…</p></main>
  <p class="unit" id="unit"></p>
 </div>
+<footer>
+ <a class="ig" href="https://www.instagram.com/cafe.inja?gwpx=MTNhaTc0eGdoZnA5cg==" target="_blank" rel="noopener" aria-label="اینستاگرام اینجا کافه"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg></a>
+ <span>توسعه یافته توسط <a href="https://vitomenu.ir" target="_blank" rel="noopener">ویتو منو</a></span>
+</footer>
 <script>
 const fa=n=>Number(n).toLocaleString('fa-IR',{useGrouping:false});
 fetch('menu.json?t='+Date.now()).then(r=>r.json()).then(d=>{
  const m=document.getElementById('menu'),nav=document.getElementById('nav');
  m.textContent='';
- d.categories.forEach(c=>{
+ d.categories.filter(c=>c.items.length).forEach(c=>{
   const a=document.createElement('a');a.href='#'+c.id;a.textContent=c.title;nav.append(a);
   const h=document.createElement('h2');h.id=c.id;h.textContent=c.title;m.append(h);
   c.items.forEach(it=>{
