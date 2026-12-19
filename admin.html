@@ -4,17 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>پنل قیمت‌ها</title>
+<title>پنل مدیریت منو</title>
+<link rel="stylesheet" href="fonts.css">
 <style>
 :root{--bg:#150b27;--ink:#e4d7ff;--dim:#a995d6;--line:rgba(228,215,255,.35);--glow:#c27dff}
 *{box-sizing:border-box;margin:0}
-body{background:var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,"Segoe UI",system-ui,sans-serif;line-height:1.7;padding:16px 14px 90px;max-width:560px;margin:auto}
-h1{font-size:22px;margin:10px 0 14px}h2{font-size:17px;margin:22px 0 6px;border-bottom:1px solid var(--line)}
+body{background:var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,"Segoe UI",system-ui,sans-serif;line-height:1.7;font-weight:500;padding:16px 14px 110px;max-width:560px;margin:auto}
+h1{font-weight:800;font-size:22px;margin:10px 0 14px}
 label{display:block;font-size:13px;color:var(--dim);margin-top:10px}
 input{width:100%;background:#22103f;color:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit}
 input:focus-visible,button:focus-visible{outline:2px solid var(--glow);outline-offset:2px}
-button{background:var(--ink);color:var(--bg);border:0;border-radius:10px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer;margin-top:12px}
-.row{display:flex;align-items:center;gap:10px;padding:5px 0}.row span{flex:1}.row input{width:96px;text-align:center}
+button{background:var(--ink);color:var(--bg);border:0;border-radius:10px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer;margin-top:12px}
+.cat{border:1px solid var(--line);border-radius:14px;padding:10px;margin-top:16px}
+.top,.act{display:flex;gap:6px;align-items:center}
+.ct{font-weight:800;flex:1;min-width:0}
+.it{padding:8px 0;border-top:1px dashed var(--line);margin-top:8px}
+.it>input{margin-bottom:6px}
+.pr{width:100px;text-align:center;margin-inline-end:auto}
+.ic{margin:0;padding:0;width:38px;height:38px;flex:none;background:#22103f;color:var(--ink);border:1px solid var(--line);font-size:13px}
+.del{color:#ff9a9a}
+.add{width:100%;margin-top:8px;background:transparent;color:var(--ink);border:1px dashed var(--line)}
 .bar{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:10px 14px;display:none;max-width:560px;margin:auto}
 .bar button{margin:0;width:100%}
 #msg{margin-top:12px;min-height:24px}.ok{color:#8fe3a8}.bad{color:#ff9a9a}
@@ -22,7 +31,7 @@ button{background:var(--ink);color:var(--bg);border:0;border-radius:10px;padding
 </style>
 </head>
 <body>
-<h1>پنل تغییر قیمت‌ها</h1>
+<h1>پنل مدیریت منو</h1>
 <section id="login">
  <label>توکن گیت‌هاب</label><input id="tok" type="password" autocomplete="off" dir="ltr">
  <label>نام کاربری گیت‌هاب</label><input id="own" dir="ltr">
@@ -32,19 +41,24 @@ button{background:var(--ink);color:var(--bg);border:0;border-radius:10px;padding
 </section>
 <div id="msg" role="status"></div>
 <main id="list"></main>
-<div class="bar" id="bar"><button id="save">ذخیره قیمت‌ها</button></div>
+<div class="bar" id="bar"><button id="save">ذخیره تغییرات</button></div>
 <script>
 const $=id=>document.getElementById(id);
 const P={own:location.hostname.endsWith('github.io')?location.hostname.split('.')[0]:'',rep:location.pathname.split('/')[1]||''};
 $('tok').value=localStorage.getItem('tok')||'';
 $('own').value=localStorage.getItem('own')||P.own;
 $('rep').value=localStorage.getItem('rep')||P.rep;
-let data,sha;
+let data,sha,fk;
 const say=(t,c)=>{$('msg').textContent=t;$('msg').className=c||''};
 const api=()=>`https://api.github.com/repos/${$('own').value.trim()}/${$('rep').value.trim()}/contents/menu.json`;
 const hd=()=>({Authorization:'Bearer '+$('tok').value.trim(),Accept:'application/vnd.github+json'});
 const num=s=>parseInt(String(s).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,''),10);
-const fa=n=>Number(n).toLocaleString('fa-IR',{useGrouping:false});
+const fa=n=>n?Number(n).toLocaleString('fa-IR',{useGrouping:false}):'';
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const btn=(t,label,fn,c)=>{const b=el('button','ic '+(c||''),t);b.type='button';b.title=label;b.setAttribute('aria-label',label);b.onclick=fn;return b};
+const inp=(v,fn,ph,mode)=>{const i=el('input');i.value=v;i.placeholder=ph;if(mode)i.inputMode=mode;i.oninput=()=>fn(i.value);return i};
+const mv=(a,i,d)=>{const j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];draw()};
+const addBtn=(t,fn)=>{const b=el('button','add',t);b.type='button';b.onclick=fn;return b};
 $('go').onclick=async()=>{
  say('در حال ورود…');
  try{
@@ -58,26 +72,45 @@ $('go').onclick=async()=>{
 };
 function draw(){
  const L=$('list');L.textContent='';
- data.categories.forEach((c,ci)=>{
-  const h=document.createElement('h2');h.textContent=c.title;L.append(h);
+ const cs=data.categories;
+ cs.forEach((c,ci)=>{
+  const box=el('section','cat'),top=el('div','top');
+  const t=inp(c.title,v=>c.title=v,'نام دسته‌بندی');t.className='ct';
+  if(fk&&fk[0]==ci&&fk[1]==null)t.dataset.f=1;
+  top.append(t,btn('▲','انتقال دسته‌بندی به بالا',()=>mv(cs,ci,-1)),btn('▼','انتقال دسته‌بندی به پایین',()=>mv(cs,ci,1)),
+   btn('✕','حذف دسته‌بندی',()=>{if(!c.items.length||confirm(`دسته‌بندی «${c.title||'بدون نام'}» با ${c.items.length} آیتم حذف شود؟`)){cs.splice(ci,1);draw()}},'del'));
+  box.append(top);
   c.items.forEach((it,ii)=>{
-   const r=document.createElement('div');r.className='row';
-   const s=document.createElement('span');s.textContent=it.name;
-   const i=document.createElement('input');i.inputMode='numeric';i.value=fa(it.price);i.dataset.c=ci;i.dataset.i=ii;
-   r.append(s,i);L.append(r);
+   const r=el('div','it'),n=inp(it.name,v=>it.name=v,'نام آیتم');
+   if(fk&&fk[0]==ci&&fk[1]==ii)n.dataset.f=1;
+   const p=inp(fa(it.price),v=>it.price=num(v)||0,'قیمت','numeric');p.className='pr';
+   const a=el('div','act');
+   a.append(p,btn('▲','بالا',()=>mv(c.items,ii,-1)),btn('▼','پایین',()=>mv(c.items,ii,1)),btn('✕','حذف آیتم',()=>{c.items.splice(ii,1);draw()},'del'));
+   r.append(n,a);box.append(r);
   });
+  box.append(addBtn('+ افزودن آیتم',()=>{c.items.push({name:'',price:0});fk=[ci,c.items.length-1];draw()}));
+  L.append(box);
  });
+ L.append(addBtn('+ افزودن دسته‌بندی',()=>{cs.push({id:'c'+Date.now().toString(36),title:'',items:[]});fk=[cs.length-1,null];draw()}));
+ const f=L.querySelector('[data-f]');fk=null;if(f){f.focus();f.scrollIntoView({block:'center'})}
 }
 $('save').onclick=async()=>{
- const ins=[...document.querySelectorAll('#list input')];
- for(const i of ins){const v=num(i.value);if(!(v>0)){i.focus();return say('قیمت باید عدد باشد.','bad')}data.categories[i.dataset.c].items[i.dataset.i].price=v}
+ for(const c of data.categories){
+  c.title=c.title.trim();
+  if(!c.title)return say('یکی از دسته‌بندی‌ها نام ندارد.','bad');
+  for(const it of c.items){
+   it.name=it.name.trim();
+   if(!it.name)return say(`در دسته‌بندی «${c.title}» یک آیتم نام ندارد.`,'bad');
+   if(!(it.price>0))return say(`قیمت «${it.name}» را وارد کنید.`,'bad');
+  }
+ }
  say('در حال ذخیره…');
  try{
-  const body=JSON.stringify(data,null,1),bytes=new TextEncoder().encode(body);
+  const bytes=new TextEncoder().encode(JSON.stringify(data,null,1));
   let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));
-  const r=await fetch(api(),{method:'PUT',headers:hd(),body:JSON.stringify({message:'تغییر قیمت‌ها',content:btoa(bin),sha})});
+  const r=await fetch(api(),{method:'PUT',headers:hd(),body:JSON.stringify({message:'ویرایش منو',content:btoa(bin),sha})});
   if(!r.ok)throw new Error(r.status==403||r.status==404?'توکن دسترسی نوشتن ندارد.':r.status==409?'فایل تغییر کرده؛ صفحه را دوباره باز کنید.':'خطا '+r.status);
-  sha=(await r.json()).content.sha;
+  sha=(await r.json()).content.sha;draw();
   say('ذخیره شد. تا ۱–۲ دقیقه دیگر در منو دیده می‌شود.','ok');
  }catch(e){say(e.message,'bad')}
 };
